@@ -1,0 +1,33 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Local database and uploads
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+
+# Training files
+logs/
+runs/
+.ipynb_checkpoints/
+
+# Dataset (too large for GitHub)
+PlantVillage/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

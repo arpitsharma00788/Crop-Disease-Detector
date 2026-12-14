@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crop Disease Detector</title>
+<style>
+:root{--bg:#f3f7f3;--card:#fff;--text:#1b1b1b;--muted:#667;--g:#1e4d2b;--a:#43a047;--l:#e8f5e9;--line:#dfe6df;--r:#e53935;--o:#fb8c00;--shadow:0 2px 12px rgba(0,0,0,.08)}
+:root[data-theme=dark]{--bg:#121a14;--card:#1c2620;--text:#e8efe9;--muted:#9fb0a4;--g:#0f2f19;--a:#4caf50;--l:#25352b;--line:#2f4036;--shadow:0 2px 12px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Nirmala UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--g);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:20px}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{background:transparent;border:1px solid #fff;color:#fff;padding:7px 13px;border-radius:20px;cursor:pointer;font-size:14px}
+nav button.on{background:#fff;color:var(--g)}
+.banner{background:#fff3e0;color:#5d3a00;padding:10px 20px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+main{max-width:960px;margin:22px auto;padding:0 14px;min-height:70vh}
+.card{background:var(--card);border-radius:14px;padding:22px;box-shadow:var(--shadow);margin-bottom:18px}
+input{width:100%;padding:12px;margin:6px 0 12px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:var(--card);color:var(--text)}
+.btn{background:var(--a);color:#fff;border:0;padding:12px 22px;border-radius:8px;font-size:16px;cursor:pointer;width:100%}
+.btn.alt{background:transparent;color:var(--a);border:1px solid var(--a)}
+.btn.small{width:auto;padding:6px 11px;font-size:13px}
+.btn:disabled{opacity:.6}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row.spread{justify-content:space-between}
+.row>.btn:not(.small){flex:1}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:10px;border:0;border-radius:8px;background:var(--l);color:var(--text);cursor:pointer;font-size:15px}
+.tabs button.on{background:var(--g);color:#fff}
+.drop{border:2px dashed var(--a);border-radius:12px;padding:28px;text-align:center;cursor:pointer;background:var(--l);margin-bottom:10px}
+.drop img{max-width:100%;max-height:300px;border-radius:10px}
+.bar{background:var(--line);border-radius:8px;height:14px;overflow:hidden;margin:6px 0 12px}
+.bar div{height:100%}
+.warn{background:#fff3e0;color:#5d3a00;border-left:5px solid var(--o);padding:12px;border-radius:8px;margin:10px 0}
+.err{color:var(--r);margin:8px 0}
+.ok{color:var(--a);margin:8px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+figure{margin:0;text-align:center}
+figure img{width:100%;border-radius:10px}
+figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+.info p{margin:8px 0;line-height:1.5}
+.note{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.item img{width:100%;height:150px;object-fit:cover;border-radius:10px}
+.badge{display:inline-block;background:var(--l);color:var(--a);border-radius:12px;padding:2px 9px;font-size:12px;margin-left:4px}
+.badge.bad{color:var(--r)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.stat{background:var(--l);border-radius:10px;padding:14px;text-align:center}
+.stat b{display:block;font-size:24px;color:var(--a)}
+.donutrow{display:flex;align-items:center;gap:16px;margin:16px 0}
+.donut{width:90px;height:90px;border-radius:50%;position:relative}
+.donut::after{content:'';position:absolute;inset:22px;background:var(--card);border-radius:50%}
+.cols{display:flex;align-items:flex-end;gap:12px;height:170px;margin-top:10px}
+.col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.col div{width:28px;background:var(--a);border-radius:4px 4px 0 0}
+.rem{background:var(--l);border-radius:8px;padding:8px 12px}
+details.lib{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+details.lib summary{cursor:pointer}
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th,.tbl td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:20}
+.modalBox{background:var(--card);padding:14px;border-radius:14px;width:min(560px,94vw)}
+.modalBox video{width:100%;border-radius:10px;background:#000}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:#2e7d32;color:#fff;padding:10px 18px;border-radius:24px;box-shadow:var(--shadow);font-size:14px}
+.toast.bad{background:#c62828}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:18px}
+ol.steps li{margin:6px 0;line-height:1.5}
+.hide,.modal.hide{display:none}
+@media print{header,#banner,.foot,.noprint,#detect .card:first-child{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌱 Crop Disease Detector</h1>
+  <nav id="nav" class="hide">
+    <button id="nDetect" onclick="setView('detect')" data-t="detect"></button>
+    <button id="nHistory" onclick="setView('history')" data-t="history"></button>
+    <button id="nDash" onclick="setView('dash')" data-t="dash"></button>
+    <button id="nLibrary" onclick="setView('library')" data-t="library"></button>
+    <button id="nAbout" onclick="setView('about')" data-t="about"></button>
+    <button id="nAccount" onclick="setView('account')" data-t="account"></button>
+    <button id="nAdmin" class="hide" onclick="setView('admin')" data-t="admin"></button>
+    <button id="langBtn" onclick="toggleLang()"></button>
+    <button id="themeBtn" onclick="toggleTheme()"></button>
+    <button onclick="logout()" data-t="logout"></button>
+  </nav>
+</header>
+<div id="banner" class="banner hide"></div>
+
+<main>
+  <div id="auth" class="card">
+    <div class="tabs">
+      <button id="tLogin" class="on" onclick="authTab('login')">Login</button>
+      <button id="tSignup" onclick="authTab('signup')">Sign up</button>
+    </div>
+    <input id="name" class="hide" placeholder="Full name">
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <small id="pwHint" class="note hide" data-t="pwHint"></small>
+    <div id="authErr" class="err"></div>
+    <button class="btn" id="authBtn" onclick="submitAuth()">Login</button>
+  </div>
+
+  <div id="detect" class="hide">
+    <div class="card">
+      <h2 id="hello"></h2>
+      <div class="drop" id="drop" onclick="document.getElementById('file').click()">
+        <div id="dropText" data-t="dropHint"></div>
+        <img id="preview" class="hide">
+      </div>
+      <div class="row">
+        <button class="btn alt" onclick="document.getElementById('file').click()" data-t="pick"></button>
+        <button class="btn alt" onclick="openCamera()" data-t="cam"></button>
+      </div>
+      <input type="file" id="file" accept="image/*" class="hide">
+      <input type="file" id="cam" accept="image/*" capture="environment" class="hide">
+      <input id="note" maxlength="120" data-ph="notePh">
+      <div id="detErr" class="err"></div>
+      <button class="btn" id="detBtn" onclick="detect()" data-t="btn"></button>
+    </div>
+    <div id="result" class="card hide"></div>
+  </div>
+
+  <div id="history" class="hide">
+    <div class="card">
+      <div class="row spread">
+        <h2 data-t="histTitle"></h2>
+        <button class="btn small alt" onclick="exportCsv()" data-t="csv"></button>
+      </div>
+      <input id="hq" data-ph="histSearch" oninput="renderHistory()">
+      <div id="hist" class="grid"></div>
+    </div>
+  </div>
+
+  <div id="dash" class="hide">
+    <div class="card"><h2 data-t="dash"></h2><div id="dashBody"></div></div>
+  </div>
+
+  <div id="library" class="hide">
+    <div class="card">
+      <h2 data-t="libTitle"></h2>
+      <input id="q" data-ph="search" oninput="renderLibrary()">
+      <div id="libBody"></div>
+    </div>
+  </div>
+
+  <div id="about" class="hide">
+    <div class="card"><h2 data-t="aboutTitle"></h2><div id="aboutBody"></div></div>
+  </div>
+
+  <div id="account" class="hide">
+    <div class="card">
+      <h2 data-t="accTitle"></h2>
+      <div id="accInfo"></div>
+      <h3 data-t="chgPw"></h3>
+      <input id="oldpw" type="password" data-ph="oldPw">
+      <input id="newpw" type="password" data-ph="newPw">
+      <div id="pwMsg"></div>
+      <button class="btn" onclick="changePw()" data-t="chgBtn"></button>
+    </div>
+  </div>
+
+  <div id="admin" class="hide">
+    <div class="card"><h2 data-t="admTitle"></h2><div id="admBody"></div></div>
+  </div>
+</main>
+
+<footer class="foot">Crop Disease Detector · BCA Major Project</footer>
+
+<div id="camModal" class="modal hide">
+  <div class="modalBox">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="row">
+      <button class="btn" onclick="snap()" data-t="snapBtn"></button>
+      <button class="btn alt" onclick="closeCamera()" data-t="cancel"></button>
+    </div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script>
+const T = {
+  en: {detect:'Detect', history:'History', dash:'Dashboard', library:'Library', about:'About', account:'Account', admin:'Admin', logout:'Logout',
+    dropHint:'Drag and drop a leaf photo here', pick:'📁 Choose photo', cam:'📷 Take photo',
+    notePh:'Field or note (optional), e.g. Field 2 - tomato',
+    snapBtn:'📸 Capture', cancel:'Cancel',
+    btn:'Detect Disease', analyzing:'Analyzing...', conf:'Confidence',
+    low:'⚠️ Low confidence. The photo may be unclear. Please upload a clear, close photo of a single leaf.',
+    top3:'Top 3 predictions', original:'Your photo',
+    focus:'AI focus (red = area used for the decision)', details:'Disease details',
+    symptoms:'Symptoms', cause:'Cause', chemical:'Chemical treatment',
+    organic:'Organic treatment', prevention:'Prevention',
+    note:'General advice only. Follow the label dose and consult a local agriculture officer.',
+    speak:'🔊 Read aloud', noTts:'Read aloud is not supported in this browser.',
+    share:'🟢 Share on WhatsApp', print:'🖨 Print',
+    histTitle:'Your past predictions', histSearch:'Search by disease, note or date...',
+    noHist:'No predictions found.', hello:'Hello',
+    choose:'Please choose a leaf photo first.',
+    total:'Total scans', healthyL:'Healthy', diseasedL:'Diseased', avgConf:'Avg confidence', fbAcc:'Feedback accuracy',
+    topDis:'Most found diseases', last7:'Scans by day', noData:'No data yet. Scan a leaf first.',
+    pdf:'📄 PDF', del:'🗑 Delete', csv:'⬇ Export CSV', delAsk:'Delete this record?',
+    badgeOk:'✔ Correct', badgeBad:'✖ Wrong',
+    fbQ:'Was this result correct?', yes:'👍 Yes', no:'👎 No', fbThanks:'Thanks for your feedback!',
+    remind:'⏰ Remind me to re-check in 7 days', remSet:'Reminder set for', remTitle:'Reminders',
+    noRem:'No pending reminders.', doneBtn:'Done',
+    dueMsg:'⏰ You have {n} reminder(s) due.', viewBtn:'View',
+    rejTitle:'Image not accepted',
+    rejLeaf:'This does not look like a plant leaf. Please upload a clear, close photo of a single leaf.',
+    rejUnclear:'The system could not recognise the leaf with enough confidence. Please take a clear, close photo of a single leaf in good light.',
+    libTitle:'Disease library', search:'Search crop or disease...', noMatch:'No match found.',
+    pwHint:'Password: at least 8 characters with a letter and a number.',
+    accTitle:'My account', nameL:'Name', emailL:'Email', roleL:'Role', userRole:'User',
+    chgPw:'Change password', oldPw:'Old password', newPw:'New password', chgBtn:'Update password',
+    pwDone:'Password changed. Other devices were logged out.',
+    aboutTitle:'About this system',
+    aboutText:'Crop Disease Detector identifies plant leaf diseases from a photo using deep learning (MobileNetV2) and gives treatment advice in English and Hindi.',
+    howTitle:'How it works',
+    steps:['Upload or capture a clear photo of one leaf.','Two trained models (an ensemble) predict the disease.','A leaf check rejects photos that are not leaves.','Grad-CAM shows the part of the leaf that led to the decision.'],
+    modelsTitle:'Model accuracy (validation images)', mdl:'Model', acc:'Accuracy',
+    ens:'Ensemble (final)', classesL:'Classes', valL:'Validation images', accL:'Overall accuracy',
+    aboutNote:'Accuracy is measured on lab-style PlantVillage images; photos taken in the field may give lower accuracy.',
+    admTitle:'Admin panel', users:'Users', scans:'Scans', name:'Name', email:'Email',
+    totalUsers:'Total users', totalScans:'Total scans', topAll:'Most found diseases (all users)'},
+  hi: {detect:'जांच', history:'इतिहास', dash:'डैशबोर्ड', library:'जानकारी', about:'परिचय', account:'खाता', admin:'एडमिन', logout:'लॉग आउट',
+    dropHint:'पत्ते की फोटो यहां खींचकर छोड़ें', pick:'📁 फोटो चुनें', cam:'📷 फोटो खींचें',
+    notePh:'खेत या नोट (वैकल्पिक), जैसे खेत 2 - टमाटर',
+    snapBtn:'📸 फोटो लें', cancel:'रद्द करें',
+    btn:'बीमारी पहचानें', analyzing:'जांच हो रही है...', conf:'भरोसा',
+    low:'⚠️ भरोसा कम है। फोटो साफ नहीं हो सकती। कृपया एक पत्ते की साफ और पास से ली गई फोटो डालें।',
+    top3:'शीर्ष 3 अनुमान', original:'आपकी फोटो',
+    focus:'AI का ध्यान (लाल = निर्णय वाला हिस्सा)', details:'बीमारी की जानकारी',
+    symptoms:'लक्षण', cause:'कारण', chemical:'रासायनिक उपचार',
+    organic:'जैविक उपचार', prevention:'बचाव',
+    note:'यह सामान्य सलाह है। दवा की मात्रा लेबल के अनुसार रखें और स्थानीय कृषि अधिकारी से सलाह लें।',
+    speak:'🔊 सुनें', noTts:'यह ब्राउज़र आवाज़ में सुनाने की सुविधा नहीं देता।',
+    share:'🟢 व्हाट्सऐप पर भेजें', print:'🖨 प्रिंट',
+    histTitle:'आपकी पिछली जांच', histSearch:'बीमारी, नोट या तारीख से खोजें...',
+    noHist:'कोई जांच नहीं मिली।', hello:'नमस्ते',
+    choose:'कृपया पहले पत्ते की फोटो चुनें।',
+    total:'कुल जांच', healthyL:'स्वस्थ', diseasedL:'बीमार', avgConf:'औसत भरोसा', fbAcc:'फीडबैक सटीकता',
+    topDis:'सबसे ज्यादा मिली बीमारियां', last7:'दिन के हिसाब से जांच', noData:'अभी कोई डेटा नहीं। पहले एक पत्ता जांचें।',
+    pdf:'📄 PDF', del:'🗑 हटाएं', csv:'⬇ CSV निकालें', delAsk:'क्या यह रिकॉर्ड हटाना है?',
+    badgeOk:'✔ सही', badgeBad:'✖ गलत',
+    fbQ:'क्या यह नतीजा सही था?', yes:'👍 हां', no:'👎 नहीं', fbThanks:'आपके फीडबैक के लिए धन्यवाद!',
+    remind:'⏰ 7 दिन बाद दोबारा जांच की याद दिलाएं', remSet:'याद दिलाने की तारीख', remTitle:'याद दिलाने वाले काम',
+    noRem:'कोई बाकी रिमाइंडर नहीं।', doneBtn:'हो गया',
+    dueMsg:'⏰ आपके {n} रिमाइंडर का समय हो गया है।', viewBtn:'देखें',
+    rejTitle:'फोटो स्वीकार नहीं हुई',
+    rejLeaf:'यह पत्ते की फोटो नहीं लग रही। कृपया एक पत्ते की साफ और पास से ली गई फोटो डालें।',
+    rejUnclear:'सिस्टम पत्ते को पर्याप्त भरोसे के साथ नहीं पहचान सका। कृपया अच्छी रोशनी में एक पत्ते की साफ और पास से ली गई फोटो लें।',
+    libTitle:'बीमारियों की जानकारी', search:'फसल या बीमारी खोजें...', noMatch:'कोई परिणाम नहीं मिला।',
+    pwHint:'पासवर्ड: कम से कम 8 अक्षर, जिनमें एक अक्षर और एक अंक हो।',
+    accTitle:'मेरा खाता', nameL:'नाम', emailL:'ईमेल', roleL:'भूमिका', userRole:'उपयोगकर्ता',
+    chgPw:'पासवर्ड बदलें', oldPw:'पुराना पासवर्ड', newPw:'नया पासवर्ड', chgBtn:'पासवर्ड बदलें',
+    pwDone:'पासवर्ड बदल गया। दूसरे डिवाइस से लॉग आउट कर दिया गया।',
+    aboutTitle:'इस सिस्टम के बारे में',
+    aboutText:'क्रॉप डिजीज डिटेक्टर डीप लर्निंग (MobileNetV2) की मदद से पत्ते की फोटो से बीमारी पहचानता है और हिंदी तथा अंग्रेजी में उपचार की सलाह देता है।',
+    howTitle:'यह कैसे काम करता है',
+    steps:['एक पत्ते की साफ फोटो डालें या खींचें।','दो प्रशिक्षित मॉडल (एन्सेम्बल) मिलकर बीमारी का अनुमान लगाते हैं।','लीफ चेक उन फोटो को रोक देता है जो पत्ते की नहीं हैं।','Grad-CAM दिखाता है कि पत्ते के किस हिस्से से निर्णय लिया गया।'],
+    modelsTitle:'मॉडल की सटीकता (वैलिडेशन इमेज)', mdl:'मॉडल', acc:'सटीकता',
+    ens:'एन्सेम्बल (अंतिम)', classesL:'क्लास', valL:'वैलिडेशन इमेज', accL:'कुल सटीकता',
+    aboutNote:'सटीकता PlantVillage की लैब जैसी फोटो पर मापी गई है; खेत में ली गई फोटो पर यह कम हो सकती है।',
+    admTitle:'एडमिन पैनल', users:'उपयोगकर्ता', scans:'जांच', name:'नाम', email:'ईमेल',
+    totalUsers:'कुल उपयोगकर्ता', totalScans:'कुल जांच', topAll:'सबसे ज्यादा मिली बीमारियां (सभी उपयोगकर्ता)'}
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VIEWS = ['detect', 'history', 'dash', 'library', 'about', 'account', 'admin'];
+let token = localStorage.getItem('token');
+let userName = localStorage.getItem('name') || '';
+let lang = localStorage.getItem('lang') || 'en';
+let theme = localStorage.getItem('theme') || 'light';
+let mode = 'login', lastResult = null, lastSrc = '', view = 'detect';
+let isAdmin = false, userInfo = null, chosen = null, library = null, stream = null;
+let histRows = [], dueCount = 0;
+const L = () => T[lang];
+document.documentElement.dataset.theme = theme;
+
+function toast(msg, bad) {
+  const d = document.createElement('div');
+  d.className = 'toast' + (bad ? ' bad' : '');
+  d.textContent = msg;
+  $('toasts').appendChild(d);
+  setTimeout(() => d.remove(), 3500);
+}
+
+function applyLang() {
+  document.querySelectorAll('[data-t]').forEach(e => {
+    if (e.id === 'dropText' && !$('preview').classList.contains('hide')) return;
+    e.textContent = L()[e.dataset.t];
+  });
+  document.querySelectorAll('[data-ph]').forEach(e => e.placeholder = L()[e.dataset.ph]);
+  $('langBtn').textContent = lang === 'en' ? 'हिन्दी' : 'English';
+  $('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
+  if (userName) $('hello').textContent = L().hello + ', ' + userName + ' 👋';
+  renderBanner();
+  if (!token) return;
+  if (lastResult) showResult(lastResult, false);
+  if (view === 'history') loadHistory();
+  if (view === 'dash') loadDash();
+  if (view === 'library') renderLibrary();
+  if (view === 'about') loadAbout();
+  if (view === 'account') loadAccount();
+  if (view === 'admin') loadAdmin();
+}
+function toggleLang() {
+  lang = lang === 'en' ? 'hi' : 'en';
+  localStorage.setItem('lang', lang);
+  applyLang();
+}
+function toggleTheme() {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem('theme', theme);
+  applyLang();
+}
+
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({}, opts.headers || {}, token ? {Authorization: 'Bearer ' + token} : {});
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401 && token) logout();
+    throw new Error(typeof data.detail === 'string' ? data.detail : 'Please fill all fields correctly');
+  }
+  return data;
+}
+const postJson = (path, body) => api(path, {method: 'POST',
+  headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+
+function authTab(m) {
+  mode = m;
+  $('tLogin').className = m === 'login' ? 'on' : '';
+  $('tSignup').className = m === 'signup' ? 'on' : '';
+  $('name').classList.toggle('hide', m === 'login');
+  $('pwHint').classList.toggle('hide', m === 'login');
+  $('authBtn').textContent = m === 'login' ? 'Login' : 'Create account';
+  $('authErr').textContent = '';
+}
+
+async function submitAuth() {
+  const email = $('email').value.trim(), password = $('password').value;
+  $('authErr').textContent = '';
+  try {
+    if (mode === 'signup') {
+      await postJson('/signup', {name: $('name').value.trim(), email, password});
+    }
+    const d = await postJson('/login', {email, password});
+    token = d.token; userName = d.name;
+    localStorage.setItem('token', token);
+    localStorage.setItem('name', userName);
+    start();
+  } catch (e) { $('authErr').textContent = e.message; }
+}
+
+function logout() {
+  if (token) fetch('/logout', {method: 'POST', headers: {Authorization: 'Bearer ' + token}}).catch(() => {});
+  token = null; lastResult = null; isAdmin = false; userInfo = null; dueCount = 0;
+  localStorage.removeItem('token');
+  localStorage.removeItem('name');
+  [...VIEWS, 'nav', 'result', 'banner'].forEach(i => $(i).classList.add('hide'));
+  $('auth').classList.remove('hide');
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+
+async function start() {
+  $('auth').classList.add('hide');
+  $('nav').classList.remove('hide');
+  try {
+    userInfo = await api('/me');
+    isAdmin = userInfo.admin;
+  } catch (e) { return; }
+  $('nAdmin').classList.toggle('hide', !isAdmin);
+  applyLang();
+  setView('detect');
+  checkDue();
+}
+
+async function checkDue() {
+  try {
+    const rem = await api('/reminders');
+    const today = new Date().toISOString().slice(0, 10);
+    dueCount = rem.filter(r => r.due <= today).length;
+    renderBanner();
+  } catch (e) {}
+}
+function renderBanner() {
+  const b = $('banner');
+  if (!token || !dueCount) { b.classList.add('hide'); return; }
+  b.innerHTML = `<span>${L().dueMsg.replace('{n}', dueCount)}</span>
+    <button class="btn small" onclick="setView('dash')">${L().viewBtn}</button>`;
+  b.classList.remove('hide');
+}
+
+function setView(v) {
+  view = v;
+  VIEWS.forEach(n => {
+    $(n).classList.toggle('hide', n !== v);
+    $('n' + n[0].toUpperCase() + n.slice(1)).classList.toggle('on', n === v);
+  });
+  if (v === 'history') loadHistory();
+  if (v === 'dash') loadDash();
+  if (v === 'library') renderLibrary();
+  if (v === 'about') loadAbout();
+  if (v === 'account') loadAccount();
+  if (v === 'admin') loadAdmin();
+}
+
+// ---------- choosing a photo ----------
+$('file').onchange = () => pick($('file').files[0]);
+$('cam').onchange = () => pick($('cam').files[0]);
+$('drop').ondragover = e => e.preventDefault();
+$('drop').ondrop = e => { e.preventDefault(); pick(e.dataTransfer.files[0]); };
+function pick(f) {
+  if (!f) return;
+  chosen = f;
+  $('preview').src = URL.createObjectURL(f);
+  $('preview').classList.remove('hide');
+  $('dropText').classList.add('hide');
+}
+
+// ---------- camera (webcam on a laptop, camera app on a phone) ----------
+async function openCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('cam').click(); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
+  } catch (e) { $('cam').click(); return; }
+  $('video').srcObject = stream;
+  $('camModal').classList.remove('hide');
+}
+function closeCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $('video').srcObject = null;
+  $('camModal').classList.add('hide');
+}
+function snap() {
+  const v = $('video'), c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  c.toBlob(b => {
+    pick(new File([b], 'camera.jpg', {type: 'image/jpeg'}));
+    closeCamera();
+  }, 'image/jpeg', 0.92);
+}
+
+async function detect() {
+  $('detErr').textContent = '';
+  if (!chosen) { $('detErr').textContent = L().choose; return; }
+  const fd = new FormData();
+  fd.append('file', chosen);
+  fd.append('note', $('note').value.trim());
+  lastSrc = $('preview').src;
+  $('detBtn').disabled = true;
+  $('detBtn').textContent = L().analyzing;
+  try {
+    const d = await api('/predict', {method: 'POST', body: fd});
+    showResult(d);
+    if (!d.rejected) $('note').value = '';
+  } catch (e) { $('detErr').textContent = e.message; }
+  $('detBtn').disabled = false;
+  $('detBtn').textContent = L().btn;
+}
+
+function colorFor(c) { return c >= 80 ? '#43a047' : c >= 60 ? '#fb8c00' : '#e53935'; }
+
+function showResult(d, scroll = true) {
+  lastResult = d;
+  const t = L();
+  let h = '';
+  if (d.rejected) {
+    h = `<h2>${t.rejTitle}</h2><div class="warn">${d.reason === 'unclear' ? t.rejUnclear : t.rejLeaf}</div>`;
+  } else {
+    const info = d.info[lang];
+    h = `<h2>${d.disease}</h2>
+      <p>${t.conf}: <b>${d.confidence}%</b></p>
+      <div class="bar"><div style="width:${d.confidence}%;background:${colorFor(d.confidence)}"></div></div>`;
+    if (d.low_confidence) h += `<div class="warn">${t.low}</div>`;
+    h += `<div class="two"><figure><img src="${lastSrc}"><figcaption>${t.original}</figcaption></figure>`;
+    if (d.heatmap) h += `<figure><img src="${d.heatmap}"><figcaption>${t.focus}</figcaption></figure>`;
+    h += `</div><h3>${t.details}: ${info.type}</h3><div class="info">`;
+    ['symptoms', 'cause', 'chemical', 'organic', 'prevention'].forEach(k => {
+      h += `<p><b>${t[k]}:</b> ${info[k]}</p>`;
+    });
+    h += `</div><p class="note">${t.note}</p>
+      <div class="row noprint">
+        <button class="btn small alt" onclick="speak()">${t.speak}</button>
+        <button class="btn small alt" onclick="shareWa()">${t.share}</button>
+        <button class="btn small alt" onclick="window.print()">${t.print}</button>
+      </div>`;
+
+    // reminder
+    h += d.rem ? `<p>⏰ ${t.remSet}: <b>${d.rem}</b></p>`
+               : `<div class="row noprint"><button class="btn small alt" onclick="setReminder()">${t.remind}</button></div>`;
+
+    // feedback
+    if (d.fb === undefined) {
+      h += `<div class="row noprint"><b>${t.fbQ}</b>
+        <button class="btn small" onclick="sendFeedback(true)">${t.yes}</button>
+        <button class="btn small alt" onclick="sendFeedback(false)">${t.no}</button></div>`;
+    } else {
+      h += `<p>${t.fbThanks}</p>`;
+    }
+
+    h += `<h3>${t.top3}</h3>`;
+    d.top3.forEach(x => {
+      h += `<div>${x.label} - ${x.confidence}%</div>
+        <div class="bar"><div style="width:${x.confidence}%;background:${colorFor(x.confidence)}"></div></div>`;
+    });
+  }
+  $('result').innerHTML = h;
+  $('result').classList.remove('hide');
+  if (scroll) $('result').scrollIntoView({behavior: 'smooth'});
+}
+
+function speak() {
+  if (!('speechSynthesis' in window)) { toast(L().noTts, true); return; }
+  if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+  const d = lastResult, i = d.info[lang], t = L();
+  const text = [d.disease, i.type, t.symptoms + ': ' + i.symptoms, t.cause + ': ' + i.cause,
+    t.chemical + ': ' + i.chemical, t.organic + ': ' + i.organic,
+    t.prevention + ': ' + i.prevention].join('. ');
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+  speechSynthesis.speak(u);
+}
+
+function shareWa() {
+  const d = lastResult, i = d.info[lang], t = L();
+  const msg = `🌱 Crop Disease Detector\n${d.disease} (${d.confidence}%)\n` +
+    `${t.chemical}: ${i.chemical}\n${t.organic}: ${i.organic}`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+}
+
+async function sendFeedback(ok) {
+  try {
+    await postJson('/feedback', {id: lastResult.id, correct: ok});
+    lastResult.fb = ok ? 1 : 0;
+    showResult(lastResult, false);
+    toast(L().fbThanks);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function setReminder() {
+  try {
+    lastResult.rem = (await api('/reminder/' + lastResult.id, {method: 'POST'})).due;
+    showResult(lastResult, false);
+    toast('⏰ ' + L().remSet + ' ' + lastResult.rem);
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- history ----------
+async function loadHistory() {
+  try {
+    histRows = await api('/history');
+    renderHistory();
+  } catch (e) { $('hist').textContent = e.message; }
+}
+
+function renderHistory() {
+  const q = $('hq').value.trim().toLowerCase(), t = L();
+  const rows = histRows.filter(r =>
+    !q || (r.disease + ' ' + (r.note || '') + ' ' + r.created).toLowerCase().includes(q));
+  $('hist').innerHTML = rows.length ? rows.map(r => {
+    const badge = r.feedback === 1 ? `<span class="badge">${t.badgeOk}</span>`
+                : r.feedback === 0 ? `<span class="badge bad">${t.badgeBad}</span>` : '';
+    return `<div class="item">
+      <img src="/${r.image}">
+      <b>${esc(r.disease)}</b> ${badge}
+      <div>${Number(r.confidence).toFixed(1)}%</div>
+      ${r.note ? `<div class="note">📝 ${esc(r.note)}</div>` : ''}
+      <small>${r.created}</small>
+      <div class="row">
+        <button class="btn small" onclick="downloadReport(${r.id})">${t.pdf}</button>
+        <button class="btn small alt" onclick="delItem(${r.id})">${t.del}</button>
+      </div></div>`;
+  }).join('') : t.noHist;
+}
+
+async function delItem(id) {
+  if (!confirm(L().delAsk)) return;
+  try {
+    await api('/history/' + id, {method: 'DELETE'});
+    if (lastResult && lastResult.id === id) { lastResult = null; $('result').classList.add('hide'); }
+    loadHistory();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function saveFile(path, filename) {
+  const r = await fetch(path, {headers: {Authorization: 'Bearer ' + token}});
+  if (!r.ok) { toast('Could not create the file', true); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = filename;
+  a.click();
+}
+const downloadReport = id => saveFile('/report/' + id, 'crop_report_' + id + '.pdf');
+const exportCsv = () => saveFile('/export.csv', 'crop_history.csv');
+
+// ---------- dashboard ----------
+async function loadDash() {
+  try {
+    const [s, rem] = await Promise.all([api('/stats'), api('/reminders')]);
+    const t = L();
+    let h = '';
+    if (!s.total) {
+      h = `<p>${t.noData}</p>`;
+    } else {
+      const hp = Math.round(s.healthy / s.total * 100);
+      const maxTop = Math.max(...s.top.map(x => x.count));
+      const maxDay = Math.max(...s.daily.map(x => x.count));
+      const fb = s.rated ? Math.round(s.correct / s.rated * 100) + '%' : '-';
+      h = `<div class="stats">
+          <div class="stat"><b>${s.total}</b>${t.total}</div>
+          <div class="stat"><b>${s.healthy}</b>${t.healthyL}</div>
+          <div class="stat"><b>${s.diseased}</b>${t.diseasedL}</div>
+          <div class="stat"><b>${s.avg_confidence}%</b>${t.avgConf}</div>
+          <div class="stat"><b>${fb}</b>${t.fbAcc}</div>
+        </div>
+        <div class="donutrow">
+          <div class="donut" style="background:conic-gradient(#43a047 0 ${hp}%,#e53935 ${hp}% 100%)"></div>
+          <div>🟢 ${t.healthyL}: ${hp}%<br>🔴 ${t.diseasedL}: ${100 - hp}%</div>
+        </div>
+        <h3>${t.topDis}</h3>` +
+        s.top.map(x => `<div>${esc(x.label)} (${x.count})</div>
+          <div class="bar"><div style="width:${x.count / maxTop * 100}%;background:var(--a)"></div></div>`).join('') +
+        `<h3>${t.last7}</h3><div class="cols">` +
+        s.daily.map(x => `<div class="col"><b>${x.count}</b><div style="height:${x.count / maxDay * 100}px"></div><small>${x.day.slice(5)}</small></div>`).join('') +
+        '</div>';
+    }
+    h += `<h3>${t.remTitle}</h3>` + (rem.length
+      ? rem.map(r => `<div class="row spread rem"><span>⏰ ${r.due} - ${esc(r.disease)}</span>
+          <button class="btn small" onclick="remDone(${r.id})">${t.doneBtn}</button></div>`).join('')
+      : `<p>${t.noRem}</p>`);
+    $('dashBody').innerHTML = h;
+  } catch (e) { $('dashBody').textContent = e.message; }
+}
+
+async function remDone(id) {
+  try { await api('/reminders/' + id + '/done', {method: 'POST'}); loadDash(); checkDue(); }
+  catch (e) { toast(e.message, true); }
+}
+
+// ---------- library ----------
+async function renderLibrary() {
+  try {
+    if (!library) library = await api('/diseases');
+    const q = $('q').value.trim().toLowerCase(), t = L();
+    const rows = library.filter(d =>
+      !q || (d.crop + ' ' + d.name + ' ' + d.info[lang].type).toLowerCase().includes(q));
+    $('libBody').innerHTML = rows.length ? rows.map(d => {
+      const i = d.info[lang];
+      return `<details class="lib"><summary><b>${esc(d.crop)}</b> - ${esc(d.name)}
+        <span class="badge">${i.type}</span></summary><div class="info">` +
+        ['symptoms', 'cause', 'chemical', 'organic', 'prevention']
+          .map(k => `<p><b>${t[k]}:</b> ${i[k]}</p>`).join('') + '</div></details>';
+    }).join('') : t.noMatch;
+  } catch (e) { $('libBody').textContent = e.message; }
+}
+
+// ---------- about ----------
+async function loadAbout() {
+  try {
+    const m = await api('/model-info'), t = L();
+    $('aboutBody').innerHTML = `<p>${t.aboutText}</p>
+      <div class="stats">
+        <div class="stat"><b>${m.overall_accuracy}%</b>${t.accL}</div>
+        <div class="stat"><b>${m.classes}</b>${t.classesL}</div>
+        <div class="stat"><b>${m.val_images.toLocaleString()}</b>${t.valL}</div>
+      </div>
+      <h3>${t.howTitle}</h3>
+      <ol class="steps">${t.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+      <h3>${t.modelsTitle}</h3>
+      <div class="scroll"><table class="tbl">
+        <tr><th>${t.mdl}</th><th>${t.acc}</th></tr>
+        <tr><td>MobileNetV2 (v1)</td><td>${m.v1}%</td></tr>
+        <tr><td>MobileNetV2 fine-tuned (v3)</td><td>${m.v3}%</td></tr>
+        <tr><td><b>${t.ens}</b></td><td><b>${m.overall_accuracy}%</b></td></tr>
+      </table></div>
+      <p class="note">${t.aboutNote}</p>`;
+  } catch (e) { $('aboutBody').textContent = e.message; }
+}
+
+// ---------- account ----------
+function loadAccount() {
+  if (!userInfo) return;
+  const t = L();
+  $('accInfo').innerHTML = `<p><b>${t.nameL}:</b> ${esc(userInfo.name)}<br>
+    <b>${t.emailL}:</b> ${esc(userInfo.email)}<br>
+    <b>${t.roleL}:</b> ${userInfo.admin ? t.admin : t.userRole}</p>`;
+}
+
+async function changePw() {
+  $('pwMsg').className = 'err';
+  $('pwMsg').textContent = '';
+  try {
+    await postJson('/change-password', {old: $('oldpw').value, new: $('newpw').value});
+    $('oldpw').value = ''; $('newpw').value = '';
+    toast(L().pwDone);
+  } catch (e) { $('pwMsg').textContent = e.message; }
+}
+
+// ---------- admin ----------
+async function loadAdmin() {
+  try {
+    const s = await api('/admin/stats'), t = L();
+    const acc = s.rated ? Math.round(s.correct / s.rated * 100) + '% (' + s.rated + ')' : '-';
+    $('admBody').innerHTML = `<div class="stats">
+        <div class="stat"><b>${s.users.length}</b>${t.totalUsers}</div>
+        <div class="stat"><b>${s.total_scans}</b>${t.totalScans}</div>
+        <div class="stat"><b>${acc}</b>${t.fbAcc}</div>
+      </div>
+      <h3>${t.users}</h3>
+      <div class="scroll"><table class="tbl">
+        <tr><th>${t.name}</th><th>${t.email}</th><th>${t.scans}</th></tr>` +
+      s.users.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${u.scans}</td></tr>`).join('') +
+      `</table></div><h3>${t.topAll}</h3>` +
+      s.top.map(x => `<div>${esc(x.disease)} (${x.n})</div>
+        <div class="bar"><div style="width:${x.n / s.top[0].n * 100}%;background:var(--a)"></div></div>`).join('');
+  } catch (e) { $('admBody').textContent = e.message; }
+}
+
+applyLang();
+if (token) start();
+</script>
+</body>
+</html>
